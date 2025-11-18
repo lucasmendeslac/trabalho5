@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Encadeando requisições assíncronas</title>
+  <style>
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      line-height: 1.5rem;
+      background-color: #ddd;
+      color: #555;
+      margin: 0;
+    }
+
+    main {
+      width: 60%;
+      margin: 0;
+      padding: 2% 4%;
+      background-color: #eee;
+
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    h1 {
+      font-size: 5rem;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main>
+    <h2>Temperatura Local: <span id="temp">...</span></h2>
+    <h2>Velocidade do Vento: <span id="wind">...</span></h2>
+  </main>
+  <script>
+
+    // OBS: A função não trata todos os erros
+    function buscaClimaLocal() {
+      // PRIMEIRA REQUISIÇÃO: Busca a localização (latitude e longitude) 
+      // baseada no IP do usuário usando a API ip-api.com
+      fetch('http://ip-api.com/json/')
+        // Converte a resposta da primeira requisição para objeto JavaScript
+        .then(response => response.json())
+        // SEGUNDA REQUISIÇÃO (ENCADEADA): Usa os dados de latitude e longitude
+        // obtidos na primeira requisição para buscar as condições climáticas
+        // atuais nessa localização usando a API open-meteo.com.
+        // Note que este .then retorna uma nova Promise (fetch), criando o encadeamento
+        .then(data => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${data.lat}&longitude=${data.lon}&current_weather=true`))
+        // Converte a resposta da segunda requisição (dados climáticos) para objeto JavaScript
+        .then(response => response.json())
+        // Utiliza os dados climáticos para atualizar a página,
+        // exibindo a temperatura e velocidade do vento no local do usuário
+        .then(data => {
+          document.getElementById("temp").textContent = data.current_weather.temperature + '°';
+          document.getElementById("wind").textContent = data.current_weather.windspeed + ' km/h';
+        })
+        // Captura qualquer erro que ocorra em qualquer etapa do encadeamento
+        .catch(error => console.log(error));
+    }
+
+    window.onload = function () {
+      buscaClimaLocal();
+    }
+  </script>
+
+</body>
+
+</html>
